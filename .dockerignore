@@ -1,0 +1,15 @@
+.env
+.env.local
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.git/
+.gitignore
+.gitattributes
+reports.db
+logs/
+*.log
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

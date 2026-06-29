@@ -1,0 +1,44 @@
+# ── Credentials & secrets ─────────────────────────────────────────── #
+.env
+*.json
+# Allow non-credential JSON (add exceptions here if needed)
+
+# ── Python ────────────────────────────────────────────────────────── #
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+env/
+
+# ── Test & type-check caches ──────────────────────────────────────── #
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ── Logs & runtime output ─────────────────────────────────────────── #
+logs/*
+!logs/.gitkeep
+*.log
+
+# ── Editor & OS ───────────────────────────────────────────────────── #
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ── Claude Code project files ─────────────────────────────────────── #
+.claude/
+
+# ── Docker ────────────────────────────────────────────────────────── #
+metadata/

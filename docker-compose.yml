@@ -1,0 +1,49 @@
+services:
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: opsfleet
+      POSTGRES_USER: opsfleet
+      POSTGRES_PASSWORD: opsfleet_secret
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opsfleet -d opsfleet"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    # 'profiles' prevents 'docker compose up' from starting the app in the
+    # background (it's an interactive CLI, not a daemon).
+    # 'docker compose run' bypasses profiles and starts dependencies automatically,
+    # so postgres comes up first even though it isn't in the profile.
+    profiles: [app]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://opsfleet:opsfleet_secret@postgres:5432/opsfleet
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID:-}
+      # The key file is copied into /app/ by "COPY . ." in the Dockerfile.
+      # Set GCP_KEY_FILE in .env to the filename of your service account JSON key.
+      GOOGLE_APPLICATION_CREDENTIALS: /app/${GCP_KEY_FILE}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://localhost:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
+      AGENT_PERSONA: ${AGENT_PERSONA:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ./logs:/app/logs
+    stdin_open: true
+    tty: true
+
+volumes:
+  postgres_data:
