@@ -30,15 +30,14 @@ graph LR
     subgraph Storage["Storage"]
         BQ[("BigQuery")]
         PG[("PostgreSQL")]
-        VEC[("pgvector")]
     end
 
     CLI & API --> IC
-    IC -->|analytics| GK --> VEC
+    IC -->|analytics| GK --> PG
     GK --> SQL --> EX --> BQ
     EX -->|error| EC --> SQL
     EX -->|success| PII --> RG
-    RG --> PG & VEC & MEM
+    RG --> PG & MEM
     MEM --> PG
     IC -->|delete| RM --> PG
     IC -->|other| RG
@@ -59,7 +58,7 @@ sequenceDiagram
     DB-->>U: directives + history
     U->>IC: question
     IC-->>SQL: intent = analytics
-    SQL->>DB: cosine search for similar past queries
+    SQL->>DB: full-text search for similar past queries
     DB-->>SQL: up to 3 matching question+SQL examples
     SQL->>BQ: generated + validated SQL
     alt error
@@ -107,10 +106,9 @@ sequenceDiagram
 | Component | Choice | Reason |
 |---|---|---|
 | Orchestration | **LangGraph 0.2** | Native state machine with typed state, conditional edges, and self-correction loops |
-| LLM | **Gemini** (default) / **Ollama** | Model selected via `GEMINI_MODEL` env var (default: `gemini-2.0-flash` — update to the latest model). Ollama: fully local fallback, no API key |
-| Embeddings | **Gemini text-embedding-004** / **Ollama nomic-embed-text** | Both produce 768-dim vectors; configured via `LLM_PROVIDER` — no separate config needed |
+| LLM | **Gemini** (default) / **Ollama** | Model selected via `GEMINI_MODEL` env var. Ollama: fully local fallback, no API key |
 | Data warehouse | **BigQuery** (public dataset) | Given; live schema fetched at startup and cached; pre-flight validates all identifiers |
-| Vector store | **PostgreSQL + pgvector** (prototype) → **Vertex AI Vector Search** (production) | Zero extra infra in prototype; same PostgreSQL instance as reports and memory |
+| Knowledge store | **PostgreSQL full-text search** (`tsvector`) | Built-in PostgreSQL feature; no external API or extra service required |
 | Reports store | **PostgreSQL** | Transactional deletes, per-user scoping, full-text `LIKE` search |
 | Manager memory | **PostgreSQL** (`manager_memory` table, JSONB) | Atomic JSONB append for directives; single DB instance for entire stack |
 | Persona store | **Firestore** (production) / `AGENT_PERSONA` env var (prototype) | Env var allows non-dev update via Cloud Run console without redeployment |
@@ -125,7 +123,7 @@ sequenceDiagram
 
 Every analytics query follows the same path: classify intent → retrieve examples → generate SQL → execute → mask PII → generate report.
 
-Before writing any SQL, the agent embeds the manager's question and searches the Golden Knowledge base — a PostgreSQL table of (question, SQL, report) trios stored as 768-dimensional vectors. The search uses pgvector's cosine distance operator (`<=>`); results with similarity below 75% are discarded, and up to 3 matching trios are passed into the SQL generation prompt as few-shot examples (question and SQL only — the report is not included). This dramatically reduces hallucinated table names and teaches the LLM domain-specific patterns like always filtering `status = 'Complete'` for revenue queries.
+Before writing any SQL, the agent searches the Golden Knowledge base — a PostgreSQL table of (question, SQL, report) trios. Each question is indexed as a `tsvector` (English stemming and stop-word removal, computed automatically by PostgreSQL on insert). At query time, `plainto_tsquery` converts the manager's question into a search query and matches it against the index; up to 3 results ranked by `ts_rank_cd` are passed into the SQL generation prompt as few-shot examples (question and SQL only — the stored report is not included). This dramatically reduces hallucinated table names and teaches the LLM domain-specific patterns like always filtering `status = 'Complete'` for revenue queries.
 
 The knowledge base starts with 12 hand-crafted expert trios covering the most common retail analytics patterns (see `scripts/seed_knowledge.py`). After every successful query, the agent stores the new (question, SQL, report) trio automatically — so the system gets better with every manager interaction. In production this would route through a human review gate before the trio is promoted.
 
@@ -191,7 +189,7 @@ generate_sql → execute_sql ──(error)──→ correct_sql ──(retry < 3
 
 Fatal errors (auth, IAM, billing, quota) are tagged and routed directly to an error response — retrying them would just waste tokens. Each correction attempt includes the full live schema so the LLM can see exactly which column names are valid.
 
-Dependencies degrade gracefully: if the schema fetch fails at startup, the agent falls back to a hardcoded schema definition. If embedding fails, SQL generation continues without few-shot examples. If knowledge store writes fail, they are logged and skipped — the report still reaches the manager.
+Dependencies degrade gracefully: if the schema fetch fails at startup, the agent falls back to a hardcoded schema definition. If the knowledge store query fails, SQL generation continues without few-shot examples. If knowledge store writes fail, they are logged and skipped — the report still reaches the manager.
 
 ---
 
@@ -236,7 +234,7 @@ No changes to the overall state machine structure are needed for most extensions
 | Auth / IAM / quota error | Tagged `FATAL:`, routed to error response — never retried |
 | BigQuery API timeout | `google-cloud-bigquery` retries; after 3rd failure → error response |
 | Gemini rate limit (429) | Exponential back-off by `langchain-google-genai` |
-| Embedding call fails | `retrieve_similar()` returns `[]`; SQL generation continues without few-shot examples |
+| Knowledge store query fails | `retrieve_similar()` returns `[]`; SQL generation continues without few-shot examples |
 | Schema fetch fails at startup | Falls back to hardcoded schema |
 | Knowledge store write fails | Logged, silently skipped; report still shown |
 | Unknown intent | Falls through to `general` → direct LLM response (no SQL, no BigQuery) |
@@ -252,7 +250,7 @@ No changes to the overall state machine structure are needed for most extensions
 - A GCP project with BigQuery enabled ([free tier: 1 TB/month](https://cloud.google.com/bigquery/pricing))
 - A GCP service account JSON key with BigQuery read access
 - **Gemini:** a free API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
-- **Ollama (optional):** a running Ollama instance with `llama3.2` (chat) and `nomic-embed-text` (embeddings) pulled
+- **Ollama (optional):** a running Ollama instance with your chosen chat model pulled
 
 ### Step 1 — Configure .env
 
@@ -272,8 +270,7 @@ DATABASE_URL=postgresql://opsfleet:opsfleet_secret@postgres:5432/opsfleet
 ```ini
 LLM_PROVIDER=ollama
 OLLAMA_BASE_URL=http://host.docker.internal:11434   # Mac / Windows Docker Desktop
-OLLAMA_MODEL=llama3.2
-OLLAMA_EMBED_MODEL=nomic-embed-text
+OLLAMA_MODEL=<your model>
 GCP_PROJECT_ID=<your project>
 DATABASE_URL=postgresql://opsfleet:opsfleet_secret@postgres:5432/opsfleet
 ```
@@ -291,7 +288,7 @@ GOOGLE_APPLICATION_CREDENTIALS: /app/<your-key-file>.json
 docker compose run --rm app
 ```
 
-Docker Compose starts PostgreSQL (pgvector edition), waits for it to be healthy, then launches the CLI. The image is built automatically on the first run. All tables (reports, manager_memory, golden_knowledge) are created on first connection.
+Docker Compose starts PostgreSQL, waits for it to be healthy, then launches the CLI. The image is built automatically on the first run. All tables (reports, manager_memory, golden_knowledge) are created on first connection.
 
 ### Step 4 — Seed the Golden Knowledge base
 
@@ -300,7 +297,7 @@ In a separate terminal, run once after Step 3:
 docker compose run --rm --no-deps app python scripts/seed_knowledge.py
 ```
 
-This embeds 12 expert-crafted trios and stores them in PostgreSQL. The agent will now retrieve relevant SQL examples for similar questions from the very first manager query.
+This stores 12 expert-crafted trios in PostgreSQL. The agent will retrieve relevant SQL examples for similar questions from the very first manager query.
 
 ### After a code change
 
@@ -428,7 +425,6 @@ You: yes
 opsfleet/
 ├── agent/
 │   ├── __init__.py
-│   ├── embeddings.py     # Embedding factory — Gemini text-embedding-004 or Ollama
 │   ├── graph.py          # LangGraph state machine — nodes, edges, routing
 │   ├── llm.py            # LLM provider factory (Gemini / Ollama, from env)
 │   ├── nodes.py          # All node implementations + routing functions
@@ -437,7 +433,7 @@ opsfleet/
 │   └── state.py          # AgentState TypedDict
 ├── reports/
 │   ├── __init__.py
-│   ├── knowledge.py      # GoldenKnowledgeStore — pgvector store + retrieve
+│   ├── knowledge.py      # GoldenKnowledgeStore — full-text search store + retrieve
 │   ├── memory.py         # ManagerMemoryStore — directives, history, learned context
 │   └── store.py          # Reports library — save, list, search, delete
 ├── scripts/
@@ -451,7 +447,7 @@ opsfleet/
 │   └── test_store.py     # Reports store — CRUD, search, UUID casting, user isolation
 ├── bq_client.py          # BigQuery client wrapper (provided)
 ├── conftest.py           # Root conftest — DATABASE_URL env override for tests
-├── docker-compose.yml    # pgvector PostgreSQL + app services
+├── docker-compose.yml    # PostgreSQL + app services
 ├── Dockerfile
 ├── logging_config.py     # Structured JSON file logging, decoupled from CLI output
 ├── main.py               # CLI entry point — session loop, memory wiring
@@ -463,7 +459,6 @@ opsfleet/
 **Key design decisions:**
 - `agent/` nodes are stateless — they only read from and write to `AgentState`; all I/O is in `reports/`
 - All LLM prompts live in `prompts.py` — changing tone, format, or schema context requires editing one file
-- Embedding and LLM providers are selected by the same `LLM_PROVIDER` env var — no split configuration
 - PostgreSQL serves three purposes (reports, memory, knowledge) — zero extra infra for the prototype
 - `main.py` owns the session lifecycle: load memory → restore history → run graph → persist history → learn preferences
 
@@ -473,9 +468,8 @@ opsfleet/
 
 | Feature | Prototype | Production path |
 |---|---|---|
-| Golden Knowledge retrieval | PostgreSQL + pgvector, cosine search | Vertex AI Vector Search; 10M+ vectors, sub-10ms retrieval |
-| Knowledge curation | All successful trios auto-stored | Human review queue → approval gate → batch embed + upsert |
-| Embedding model | Gemini `text-embedding-004` / Ollama `nomic-embed-text` | Same; or a fine-tuned domain embedding model |
+| Golden Knowledge retrieval | PostgreSQL full-text search (`tsvector` + `ts_rank_cd`) | Semantic vector search (e.g. Vertex AI Vector Search) for better cross-vocabulary recall |
+| Knowledge curation | All successful trios auto-stored | Human review queue → approval gate before promotion |
 | Manager memory | PostgreSQL JSONB | Same schema; Cloud SQL managed, or Firestore for sub-5ms reads |
 | Persona management | `AGENT_PERSONA` env var + container restart | Firestore document; loaded per-invocation; CEO-editable |
 | Auth | ADC service account JSON file | Workload Identity Federation (no key files in containers) |
