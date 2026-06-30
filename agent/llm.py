@@ -2,7 +2,7 @@
 LLM provider factory.
 
 Switch between Gemini and Ollama via the LLM_PROVIDER env var.
-All nodes import `get_llm()` from here — never instantiate models directly.
+All nodes import `get_llm()` from here - never instantiate models directly.
 """
 
 import os

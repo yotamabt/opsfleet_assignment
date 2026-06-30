@@ -27,18 +27,18 @@ Tables (use fully-qualified names with backticks):
 INTENT_CLASSIFICATION_PROMPT = """Classify the user message into exactly one intent label.
 {history}
 Intents:
-- analytics       — data question: sales, revenue, customers, products, performance, trends
-- schema_info     — asking what tables/columns exist, data structure questions
-- list_reports    — asking to see or list previously saved reports
-- delete_reports  — asking to delete or remove saved reports (HIGH STAKES)
-- save_memory     — an IMPERATIVE instruction to store a preference or rule for future use
+- analytics       - data question: sales, revenue, customers, products, performance, trends
+- schema_info     - asking what tables/columns exist, data structure questions
+- list_reports    - asking to see or list previously saved reports
+- delete_reports  - asking to delete or remove saved reports (HIGH STAKES)
+- save_memory     - an IMPERATIVE instruction to store a preference or rule for future use
                     MUST be a command, not a question
                     (e.g. "remember that…", "always show me…", "note that…", "from now on…",
                     "don't include…", "I prefer…")
                     NOT: "what are my preferences?", "do you know my settings?", "what did I tell you?"
-- save_report     — asking to save the current/last analysis or result as a report
+- save_report     - asking to save the current/last analysis or result as a report
                     (e.g. "save this", "save this as a report", "keep this", "store this result")
-- general         — everything else: greetings, follow-up questions, clarifications,
+- general         - everything else: greetings, follow-up questions, clarifications,
                     questions ABOUT the assistant's memory or the user's own preferences/settings,
                     requests to see a previous query/result
 
@@ -50,7 +50,7 @@ SQL_GENERATION_PROMPT = """You are an expert BigQuery analyst for a retail e-com
 
 {schema_context}
 
-BigQuery date/time functions (Standard SQL — use ONLY these forms):
+BigQuery date/time functions (Standard SQL - use ONLY these forms):
 - Quarter:      EXTRACT(QUARTER FROM ts)          -- NOT QUARTER(ts)
 - Year:         EXTRACT(YEAR FROM ts)             -- NOT YEAR(ts)
 - Month number: EXTRACT(MONTH FROM ts)            -- NOT MONTH(ts)
@@ -65,9 +65,9 @@ BigQuery date/time functions (Standard SQL — use ONLY these forms):
 {question}
 
 Rules:
-- Use ONLY the exact table names listed in the schema above — do NOT invent or assume any other table name
+- Use ONLY the exact table names listed in the schema above - do NOT invent or assume any other table name
 - Use fully-qualified table names with backticks
-- Return ONLY the raw SQL — no markdown fences, no explanation
+- Return ONLY the raw SQL - no markdown fences, no explanation
 - No trailing semicolon
 - Default LIMIT 100 unless user asks for a specific number or all records
 - Use appropriate aggregations, GROUP BY, ORDER BY for analytical questions
@@ -77,7 +77,7 @@ SQL_CORRECTION_PROMPT = """A BigQuery SQL query failed. Fix it using ONLY the ta
 
 {schema_context}
 
-BigQuery date/time functions (Standard SQL — use ONLY these forms):
+BigQuery date/time functions (Standard SQL - use ONLY these forms):
 - Quarter:      EXTRACT(QUARTER FROM ts)          -- NOT QUARTER(ts)
 - Year:         EXTRACT(YEAR FROM ts)             -- NOT YEAR(ts)
 - Month number: EXTRACT(MONTH FROM ts)            -- NOT MONTH(ts)
@@ -97,7 +97,7 @@ Error:
 Rules:
 - Use ONLY the exact table names and column names listed in the schema above
 - Use fully-qualified backtick-quoted table names
-- Return ONLY the corrected SQL — no markdown fences, no explanation"""
+- Return ONLY the corrected SQL - no markdown fences, no explanation"""
 
 REPORT_GENERATION_PROMPT = """You are a retail business analyst writing an executive report.
 
@@ -159,4 +159,4 @@ Recent conversation:
 Analyse this interaction and write an updated preference profile paragraph (3-5 sentences).
 Capture anything useful: preferred metrics, time horizons, business areas, presentation style,
 level of detail, recurring patterns. If nothing new can be inferred, return the current profile unchanged.
-Return ONLY the profile text — no headers, no bullet points."""
+Return ONLY the profile text - no headers, no bullet points."""

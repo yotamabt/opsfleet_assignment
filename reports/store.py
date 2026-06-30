@@ -1,10 +1,10 @@
 """
-Saved Reports store — PostgreSQL backend.
+Saved Reports store - PostgreSQL backend.
 
 Tables
 ------
-reports           — auto-saved analyst reports per user
-user_preferences  — per-user format preferences (JSONB)
+reports           - auto-saved analyst reports per user
+user_preferences  - per-user format preferences (JSONB)
 
 Connection is taken from the DATABASE_URL environment variable.
 Each public method opens a short-lived connection, commits, and closes,
@@ -197,7 +197,7 @@ def _row_to_dict(row: Any) -> Dict[str, Any]:
 
 
 def parse_deletion_criteria(question: str) -> Dict[str, Optional[str]]:
-    """Extract deletion filters from free-text using fast regex — no LLM call."""
+    """Extract deletion filters from free-text using fast regex - no LLM call."""
     q = question.lower()
     criteria: Dict[str, Optional[str]] = {"search_term": None, "date_filter": None}
 

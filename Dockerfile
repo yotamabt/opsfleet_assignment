@@ -15,5 +15,5 @@ COPY . .
 
 RUN mkdir -p logs
 
-# Interactive CLI — run with: docker compose run --rm app
+# Interactive CLI - run with: docker compose run --rm app
 CMD ["python", "main.py"]

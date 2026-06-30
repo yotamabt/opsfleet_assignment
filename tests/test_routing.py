@@ -1,7 +1,7 @@
 """
 Unit tests for LangGraph routing functions, SQL validators, and parse_deletion_criteria.
 
-No LLM, no database, no BigQuery — purely deterministic logic.
+No LLM, no database, no BigQuery - purely deterministic logic.
 """
 
 import pytest
@@ -104,7 +104,7 @@ class TestValidateTableRefs:
 
     def test_partial_path_not_flagged(self):
         # Two-segment "project.dataset" is a partial capture from split backtick
-        # quoting — should be silently ignored, not flagged as a bad table.
+        # quoting - should be silently ignored, not flagged as a bad table.
         sql = "SELECT * FROM `bigquery-public-data.thelook_ecommerce`"
         assert _validate_table_refs(sql) is None
 
@@ -146,7 +146,7 @@ class TestValidateColumnRefs:
         assert _validate_column_refs(sql) is None
 
     def test_bare_column_in_aggregate_is_caught(self):
-        # SUM(order_items) — confusing table name with column name
+        # SUM(order_items) - confusing table name with column name
         sql = (
             "SELECT SUM(order_items) "
             "FROM `bigquery-public-data.thelook_ecommerce.orders` o"

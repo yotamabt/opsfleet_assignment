@@ -1,8 +1,8 @@
 """
-Golden Knowledge Store — PostgreSQL full-text search over (question, SQL, report) trios.
+Golden Knowledge Store - PostgreSQL full-text search over (question, SQL, report) trios.
 
 Questions are indexed as tsvector (English stemming + stop-word removal). Retrieval
-uses plainto_tsquery + ts_rank_cd — no external embedding API required.
+uses plainto_tsquery + ts_rank_cd - no external embedding API required.
 
 Flow
 ----
@@ -49,7 +49,7 @@ class GoldenKnowledgeStore:
                 with conn.cursor() as cur:
                     cur.execute(_DDL)
         except Exception:
-            logger.exception("golden knowledge store init failed — feature disabled")
+            logger.exception("golden knowledge store init failed - feature disabled")
 
     @contextmanager
     def _conn(self) -> Generator[psycopg2.extensions.connection, None, None]:
@@ -114,7 +114,7 @@ def format_golden_context(trios: List[Dict]) -> str:
     """Format retrieved trios as few-shot examples for the SQL generation prompt."""
     if not trios:
         return ""
-    parts = ["# Similar past queries — use as SQL reference:\n"]
+    parts = ["# Similar past queries - use as SQL reference:\n"]
     for t in trios:
         parts.append(f'**Q:** "{t["question"]}"')
         parts.append(f"**SQL:**\n```sql\n{t['sql_query']}\n```")

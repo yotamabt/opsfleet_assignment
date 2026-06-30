@@ -1,5 +1,5 @@
 """
-Retail Data Analysis Chat Assistant — CLI entry point.
+Retail Data Analysis Chat Assistant - CLI entry point.
 
 Prototype implements:
     REQ-2  Safety & PII Masking

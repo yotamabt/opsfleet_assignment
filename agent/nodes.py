@@ -375,7 +375,7 @@ def correct_sql(state: AgentState) -> dict:
         "SQL corrected",
         extra={"node": "correct_sql", "retry_count": new_count},
     )
-    # Do NOT reset query_error here — the last error must survive into
+    # Do NOT reset query_error here - the last error must survive into
     # generate_error_response if route_retry decides to give up.
     # execute_sql clears it on the next successful run.
     return {"sql_query": corrected, "retry_count": new_count}
@@ -384,8 +384,8 @@ def correct_sql(state: AgentState) -> dict:
 def mask_pii(state: AgentState) -> dict:
     """
     REQ-2: two-pass PII removal before the report generator sees the data.
-    Pass 1 — column name blocklist.
-    Pass 2 — regex scan of every string value for emails and phone numbers.
+    Pass 1 - column name blocklist.
+    Pass 2 - regex scan of every string value for emails and phone numbers.
     """
     rows = state.get("query_result") or []
     if not rows:
@@ -484,7 +484,7 @@ def list_saved_reports(state: AgentState) -> dict:
 
 def plan_deletion(state: AgentState) -> dict:
     """
-    REQ-3: High-Stakes Oversight — identifies matching reports then halts.
+    REQ-3: High-Stakes Oversight - identifies matching reports then halts.
     The CLI handles yes/no and calls ReportsStore.delete_reports().
     """
     criteria = parse_deletion_criteria(state["question"])
@@ -535,7 +535,7 @@ def generate_error_response(state: AgentState) -> dict:
     )
 
     if count == 0:
-        # Fatal error — SQL correction was never attempted.
+        # Fatal error - SQL correction was never attempted.
         clean_err = err.removeprefix("FATAL:").strip()
         hint = ""
         low = clean_err.lower()
@@ -564,7 +564,7 @@ def generate_error_response(state: AgentState) -> dict:
 
 
 def save_manager_directive(state: AgentState) -> dict:
-    """save_memory intent — extract the directive, persist it, confirm to the user."""
+    """save_memory intent - extract the directive, persist it, confirm to the user."""
     from reports.memory import ManagerMemoryStore
 
     prompt = EXTRACT_DIRECTIVE_PROMPT.format(message=state["question"])
@@ -575,19 +575,19 @@ def save_manager_directive(state: AgentState) -> dict:
     store.save_directive(state["user_id"], directive)
     logger.info("directive saved", extra={"node": "save_manager_directive", "user_id": state["user_id"]})
 
-    return {"response": f"Got it — I'll remember:\n\n> {directive}\n\nThis is now part of your profile and will influence all future reports."}
+    return {"response": f"Got it - I'll remember:\n\n> {directive}\n\nThis is now part of your profile and will influence all future reports."}
 
 
 def handle_save_report(state: AgentState) -> dict:
-    """save_report intent — reports are auto-saved after every analytics turn; confirm that."""
+    """save_report intent - reports are auto-saved after every analytics turn; confirm that."""
     return {
         "response": (
-            "Every analysis is saved to your report library automatically — "
+            "Every analysis is saved to your report library automatically - "
             "you don't need to do anything extra.\n\n"
             "You can review your saved reports at any time by asking:\n"
-            '- *"List my reports"* — see all saved reports\n'
-            '- *"Show reports about revenue"* — search by topic\n'
-            '- *"Delete my reports from today"* — remove reports'
+            '- *"List my reports"* - see all saved reports\n'
+            '- *"Show reports about revenue"* - search by topic\n'
+            '- *"Delete my reports from today"* - remove reports'
         )
     }
 

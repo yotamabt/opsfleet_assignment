@@ -84,7 +84,7 @@ sequenceDiagram
     IC-->>AG: intent = delete_reports
     AG->>DB: find matching reports
     DB-->>AG: 2 reports found
-    AG-->>U: preview list — "Type yes to confirm"
+    AG-->>U: preview list - "Type yes to confirm"
     U->>AG: yes
     AG->>DB: delete (scoped to user_id)
     DB-->>U: Deleted 2 reports
@@ -112,7 +112,7 @@ sequenceDiagram
 | Reports store | **PostgreSQL** | Transactional deletes, per-user scoping, full-text `LIKE` search |
 | Manager memory | **PostgreSQL** (`manager_memory` table, JSONB) | Atomic JSONB append for directives; single DB instance for entire stack |
 | Persona store | **Firestore** (production) / `AGENT_PERSONA` env var (prototype) | Env var allows non-dev update via Cloud Run console without redeployment |
-| CLI | **Rich** | Markdown rendering, spinners, panels — zero UX friction |
+| CLI | **Rich** | Markdown rendering, spinners, panels - zero UX friction |
 | Observability | **Structured JSON file logs** + **LangSmith** (optional) | Logs decoupled from terminal UI; each node emits structured fields: `node`, `intent`, `row_count`, `retry_count`, `error_type`, `golden_matches` |
 
 ### 2.2 How It Works
@@ -123,9 +123,9 @@ sequenceDiagram
 
 Every analytics query follows the same path: classify intent → retrieve examples → generate SQL → execute → mask PII → generate report.
 
-Before writing any SQL, the agent searches the Golden Knowledge base — a PostgreSQL table of (question, SQL, report) trios. Each question is indexed as a `tsvector` (English stemming and stop-word removal, computed automatically by PostgreSQL on insert). At query time, `plainto_tsquery` converts the manager's question into a search query and matches it against the index; up to 3 results ranked by `ts_rank_cd` are passed into the SQL generation prompt as few-shot examples (question and SQL only — the stored report is not included). This dramatically reduces hallucinated table names and teaches the LLM domain-specific patterns like always filtering `status = 'Complete'` for revenue queries.
+Before writing any SQL, the agent searches the Golden Knowledge base - a PostgreSQL table of (question, SQL, report) trios. Each question is indexed as a `tsvector` (English stemming and stop-word removal, computed automatically by PostgreSQL on insert). At query time, `plainto_tsquery` converts the manager's question into a search query and matches it against the index; up to 3 results ranked by `ts_rank_cd` are passed into the SQL generation prompt as few-shot examples (question and SQL only - the stored report is not included). This dramatically reduces hallucinated table names and teaches the LLM domain-specific patterns like always filtering `status = 'Complete'` for revenue queries.
 
-The knowledge base starts with 12 hand-crafted expert trios covering the most common retail analytics patterns (see `scripts/seed_knowledge.py`). After every successful query, the agent stores the new (question, SQL, report) trio automatically — so the system gets better with every manager interaction. In production this would route through a human review gate before the trio is promoted.
+The knowledge base starts with 12 hand-crafted expert trios covering the most common retail analytics patterns (see `scripts/seed_knowledge.py`). After every successful query, the agent stores the new (question, SQL, report) trio automatically - so the system gets better with every manager interaction. In production this would route through a human review gate before the trio is promoted.
 
 SQL generation also includes a date-function reference to prevent dialect confusion (BigQuery uses `EXTRACT(QUARTER FROM ts)`, not MySQL's `QUARTER(ts)`), plus the live schema fetched from BigQuery at startup.
 
@@ -137,9 +137,9 @@ The agent is designed so that sensitive data cannot reach the manager's screen, 
 
 Every message is classified before anything else happens. Non-analytics intents (`general`, `schema_info`, `list_reports`, etc.) never touch BigQuery at all. For analytics queries, the raw results pass through the `mask_pii` node before the report generator sees them. This applies two passes: a column-name blocklist (`email`, `first_name`, `last_name`, `street_address`, etc.) and a regex scan of every string value for email and phone patterns, catching PII that leaks through computed or aliased columns.
 
-All database operations — report save, list, delete, memory read/write — are scoped by `user_id`. There is no path that lets one manager read or delete another's data.
+All database operations - report save, list, delete, memory read/write - are scoped by `user_id`. There is no path that lets one manager read or delete another's data.
 
-The LLM-generated SQL string is sent directly to the BigQuery client; the manager's natural-language input is never concatenated into a query string, so SQL injection is not a concern. The known gap is adversarial prompt injection — production mitigations would include a dedicated safety-classifier pass and output filters.
+The LLM-generated SQL string is sent directly to the BigQuery client; the manager's natural-language input is never concatenated into a query string, so SQL injection is not a concern. The known gap is adversarial prompt injection - production mitigations would include a dedicated safety-classifier pass and output filters.
 
 ---
 
@@ -156,13 +156,13 @@ Each manager has a single row in the `manager_memory` table with four columns:
 
 Memory is built three ways:
 
-**Explicit directives** — when the manager says something like *"Remember to always include YoY comparisons"*, the `save_memory` intent extracts a clean directive and appends it atomically to `directives[]` using a single `INSERT … ON CONFLICT DO UPDATE` statement with PostgreSQL's `@>` containment check and `||` append. There is no read-modify-write race.
+**Explicit directives** - when the manager says something like *"Remember to always include YoY comparisons"*, the `save_memory` intent extracts a clean directive and appends it atomically to `directives[]` using a single `INSERT … ON CONFLICT DO UPDATE` statement with PostgreSQL's `@>` containment check and `||` append. There is no read-modify-write race.
 
-**Inferred preferences** — after every analytics turn, the LLM is called with the conversation so far, the latest question, and the report excerpt. It writes a 3–5 sentence preference profile that replaces `learned_context`. Over time this captures recurring patterns — preferred metrics, time horizons, level of detail — without the manager having to spell them out.
+**Inferred preferences** - after every analytics turn, the LLM is called with the conversation so far, the latest question, and the report excerpt. It writes a 3–5 sentence preference profile that replaces `learned_context`. Over time this captures recurring patterns - preferred metrics, time horizons, level of detail - without the manager having to spell them out.
 
-**Conversation continuity** — the last 20 messages are persisted after every exchange. On next login, the last 10 are passed to every graph invocation so follow-up questions work across sessions.
+**Conversation continuity** - the last 20 messages are persisted after every exchange. On next login, the last 10 are passed to every graph invocation so follow-up questions work across sessions.
 
-Everything in the memory record is compiled into a `manager_context` block and injected into the SQL generation and report generation prompts. The SQL correction prompt is intentionally left without this context — keeping it minimal (schema + error + original question) makes self-correction more reliable.
+Everything in the memory record is compiled into a `manager_context` block and injected into the SQL generation and report generation prompts. The SQL correction prompt is intentionally left without this context - keeping it minimal (schema + error + original question) makes self-correction more reliable.
 
 ---
 
@@ -176,20 +176,20 @@ Deletion is treated as high-stakes. When a delete request comes in, the agent pa
 
 #### SQL Resilience
 
-Bad SQL is caught in two places. Before any BigQuery call, a pre-flight validator checks that all table references are fully-qualified backtick-quoted 3-part paths, and that column references exist in the live schema. Validation failures go straight to the correction prompt — no network round-trip.
+Bad SQL is caught in two places. Before any BigQuery call, a pre-flight validator checks that all table references are fully-qualified backtick-quoted 3-part paths, and that column references exist in the live schema. Validation failures go straight to the correction prompt - no network round-trip.
 
 If a query reaches BigQuery and fails, the self-correction loop kicks in:
 
 ```
 generate_sql → execute_sql ──(error)──→ correct_sql ──(retry < 3)──→ execute_sql
                                                       ──(retry ≥ 3)──→ error_response
-                            ──(fatal)──→ error_response   (auth/IAM/quota — never retry)
+                            ──(fatal)──→ error_response   (auth/IAM/quota - never retry)
                             ──(empty)──→ friendly zero-row message
 ```
 
-Fatal errors (auth, IAM, billing, quota) are tagged and routed directly to an error response — retrying them would just waste tokens. Each correction attempt includes the full live schema so the LLM can see exactly which column names are valid.
+Fatal errors (auth, IAM, billing, quota) are tagged and routed directly to an error response - retrying them would just waste tokens. Each correction attempt includes the full live schema so the LLM can see exactly which column names are valid.
 
-Dependencies degrade gracefully: if the schema fetch fails at startup, the agent falls back to a hardcoded schema definition. If the knowledge store query fails, SQL generation continues without few-shot examples. If knowledge store writes fail, they are logged and skipped — the report still reaches the manager.
+Dependencies degrade gracefully: if the schema fetch fails at startup, the agent falls back to a hardcoded schema definition. If the knowledge store query fails, SQL generation continues without few-shot examples. If knowledge store writes fail, they are logged and skipped - the report still reaches the manager.
 
 ---
 
@@ -203,7 +203,7 @@ In production: LangSmith provides full graph traces per invocation (node inputs,
 
 #### Persona Management
 
-The agent's communication style is driven by the `AGENT_PERSONA` env var. The default is brief and data-focused; operators can override it without touching code. In Cloud Run this means Edit & Deploy New Revision → update the env var — seconds, not a pipeline run.
+The agent's communication style is driven by the `AGENT_PERSONA` env var. The default is brief and data-focused; operators can override it without touching code. In Cloud Run this means Edit & Deploy New Revision → update the env var - seconds, not a pipeline run.
 
 In production, a Firestore document read per-invocation would let the persona be updated live without any redeployment. Persona versions would be timestamped for rollback.
 
@@ -215,7 +215,7 @@ The LangGraph state machine is designed for extension. Adding a new capability i
 
 **New intent** (e.g. "send report by email"): add the label to `INTENT_CLASSIFICATION_PROMPT`, write a node in `nodes.py`, register it in `graph.py`.
 
-**New data source** (e.g. inventory DB): add a client module, add its schema to `agent/schema.py` — the SQL generator and validator pick it up automatically.
+**New data source** (e.g. inventory DB): add a client module, add its schema to `agent/schema.py` - the SQL generator and validator pick it up automatically.
 
 **New output format** (e.g. charts): add a `generate_chart` node that operates on `state["query_result"]` and wire it after `mask_pii`.
 
@@ -227,11 +227,11 @@ No changes to the overall state machine structure are needed for most extensions
 
 | Scenario | Behaviour |
 |---|---|
-| Hallucinated table name | Pre-flight validator catches it; returned as correction error — no BigQuery call |
+| Hallucinated table name | Pre-flight validator catches it; returned as correction error - no BigQuery call |
 | Hallucinated column name | Pre-flight column validator catches it; returned as correction error |
 | SQL syntax error | Self-correction loop, up to 3 attempts; correction prompt includes full live schema |
 | Query returns 0 rows | Immediate friendly message, no retry |
-| Auth / IAM / quota error | Tagged `FATAL:`, routed to error response — never retried |
+| Auth / IAM / quota error | Tagged `FATAL:`, routed to error response - never retried |
 | BigQuery API timeout | `google-cloud-bigquery` retries; after 3rd failure → error response |
 | Gemini rate limit (429) | Exponential back-off by `langchain-google-genai` |
 | Knowledge store query fails | `retrieve_similar()` returns `[]`; SQL generation continues without few-shot examples |
@@ -252,7 +252,7 @@ No changes to the overall state machine structure are needed for most extensions
 - **Gemini:** a free API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
 - **Ollama (optional):** a running Ollama instance with your chosen chat model pulled
 
-### Step 1 — Configure .env
+### Step 1 - Configure .env
 
 ```bash
 cp .env.example .env
@@ -275,14 +275,14 @@ GCP_PROJECT_ID=<your project>
 DATABASE_URL=postgresql://opsfleet:opsfleet_secret@postgres:5432/opsfleet
 ```
 
-### Step 2 — BigQuery credentials
+### Step 2 - BigQuery credentials
 
 Place your service account key file in the project root. Set in `docker-compose.yml`:
 ```yaml
 GOOGLE_APPLICATION_CREDENTIALS: /app/<your-key-file>.json
 ```
 
-### Step 3 — First run
+### Step 3 - First run
 
 ```bash
 docker compose run --rm app
@@ -290,7 +290,7 @@ docker compose run --rm app
 
 Docker Compose starts PostgreSQL, waits for it to be healthy, then launches the CLI. The image is built automatically on the first run. All tables (reports, manager_memory, golden_knowledge) are created on first connection.
 
-### Step 4 — Seed the Golden Knowledge base
+### Step 4 - Seed the Golden Knowledge base
 
 In a separate terminal, run once after Step 3:
 ```bash
@@ -364,7 +364,7 @@ You: What are the top 5 products by revenue?
 ╭── Assistant ───────────────────────────────────────────────────────╮
 │ ## Top 5 Products by Revenue                                       │
 │                                                                    │
-│ *Key finding:* Outerwear dominates — ThermoFlex Pro at $2.1M.     │
+│ *Key finding:* Outerwear dominates - ThermoFlex Pro at $2.1M.     │
 │                                                                    │
 │ | Rank | Product               | Revenue    |                      │
 │ |------|-----------------------|------------|                      │
@@ -378,7 +378,7 @@ You: What are the top 5 products by revenue?
 You: Remember to always include year-over-year comparisons
 
 ╭── Assistant ───────────────────────────────────────────────────────╮
-│ Got it — I'll always include year-over-year comparisons.           │
+│ Got it - I'll always include year-over-year comparisons.           │
 ╰────────────────────────────────────────────────────────────────────╯
 
 ── Second session (next day) ────────────────────────────────────────
@@ -390,7 +390,7 @@ Welcome back, alice! I remember your preferences.
 You: Show top products by revenue
 
 ╭── Assistant ───────────────────────────────────────────────────────╮
-│ ## Top Products — Revenue with YoY Growth                          │
+│ ## Top Products - Revenue with YoY Growth                          │
 │                                                                    │
 │ | Product               | 2024 Rev   | 2023 Rev   | YoY Δ  |      │
 │ |---|---|---|---|                                                   │
@@ -405,7 +405,7 @@ You: Delete my reports from today
 ╭── Assistant ───────────────────────────────────────────────────────╮
 │ I found **2 reports** matching your request:                       │
 │   • [2026-06-28] Top 5 products by revenue                         │
-│   • [2026-06-28] Top products — Revenue with YoY Growth            │
+│   • [2026-06-28] Top products - Revenue with YoY Growth            │
 │                                                                    │
 │ This action is **irreversible**. Type **yes** to confirm.          │
 ╰────────────────────────────────────────────────────────────────────╯
@@ -425,7 +425,7 @@ You: yes
 opsfleet/
 ├── agent/
 │   ├── __init__.py
-│   ├── graph.py          # LangGraph state machine — nodes, edges, routing
+│   ├── graph.py          # LangGraph state machine - nodes, edges, routing
 │   ├── llm.py            # LLM provider factory (Gemini / Ollama, from env)
 │   ├── nodes.py          # All node implementations + routing functions
 │   ├── prompts.py        # Every LLM prompt, parameterised with placeholders
@@ -433,33 +433,33 @@ opsfleet/
 │   └── state.py          # AgentState TypedDict
 ├── reports/
 │   ├── __init__.py
-│   ├── knowledge.py      # GoldenKnowledgeStore — full-text search store + retrieve
-│   ├── memory.py         # ManagerMemoryStore — directives, history, learned context
-│   └── store.py          # Reports library — save, list, search, delete
+│   ├── knowledge.py      # GoldenKnowledgeStore - full-text search store + retrieve
+│   ├── memory.py         # ManagerMemoryStore - directives, history, learned context
+│   └── store.py          # Reports library - save, list, search, delete
 ├── scripts/
 │   └── seed_knowledge.py # One-time seed of 12 expert trios into knowledge base
 ├── tests/
 │   ├── conftest.py       # Shared fixtures
 │   ├── test_evaluation.py # LLM-as-judge eval (EVAL_TESTS=1 to run)
-│   ├── test_memory.py    # ManagerMemoryStore — directive atomicity, history, compile
-│   ├── test_pii.py       # PII masking — column blocklist + regex
+│   ├── test_memory.py    # ManagerMemoryStore - directive atomicity, history, compile
+│   ├── test_pii.py       # PII masking - column blocklist + regex
 │   ├── test_routing.py   # Intent routing, SQL validation, retry + fatal routing
-│   └── test_store.py     # Reports store — CRUD, search, UUID casting, user isolation
+│   └── test_store.py     # Reports store - CRUD, search, UUID casting, user isolation
 ├── bq_client.py          # BigQuery client wrapper (provided)
-├── conftest.py           # Root conftest — DATABASE_URL env override for tests
+├── conftest.py           # Root conftest - DATABASE_URL env override for tests
 ├── docker-compose.yml    # PostgreSQL + app services
 ├── Dockerfile
 ├── logging_config.py     # Structured JSON file logging, decoupled from CLI output
-├── main.py               # CLI entry point — session loop, memory wiring
+├── main.py               # CLI entry point - session loop, memory wiring
 ├── requirements.txt
 ├── .env.example
 └── README.md
 ```
 
 **Key design decisions:**
-- `agent/` nodes are stateless — they only read from and write to `AgentState`; all I/O is in `reports/`
-- All LLM prompts live in `prompts.py` — changing tone, format, or schema context requires editing one file
-- PostgreSQL serves three purposes (reports, memory, knowledge) — zero extra infra for the prototype
+- `agent/` nodes are stateless - they only read from and write to `AgentState`; all I/O is in `reports/`
+- All LLM prompts live in `prompts.py` - changing tone, format, or schema context requires editing one file
+- PostgreSQL serves three purposes (reports, memory, knowledge) - zero extra infra for the prototype
 - `main.py` owns the session lifecycle: load memory → restore history → run graph → persist history → learn preferences
 
 ---

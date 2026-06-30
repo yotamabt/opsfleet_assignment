@@ -67,7 +67,7 @@ def build_graph():
             "success": "mask_pii",
             "error": "correct_sql",
             "empty": END,                      # response already written in execute_sql
-            "fatal": "generate_error_response", # auth/IAM/billing — no point retrying
+            "fatal": "generate_error_response", # auth/IAM/billing - no point retrying
         },
     )
 

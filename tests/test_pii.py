@@ -1,7 +1,7 @@
 """
 Unit tests for PII masking (REQ-2).
 
-These tests are fully self-contained — no LLM, no BigQuery, no database.
+These tests are fully self-contained - no LLM, no BigQuery, no database.
 They validate the mask_pii() node directly by calling it with crafted state.
 """
 

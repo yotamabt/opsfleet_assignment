@@ -31,11 +31,11 @@ def _pg_available() -> bool:
 def store():
     """ReportsStore backed by a real PostgreSQL database (session-scoped)."""
     if not _pg_available():
-        pytest.skip("DATABASE_URL not set — skipping PostgreSQL integration tests")
+        pytest.skip("DATABASE_URL not set - skipping PostgreSQL integration tests")
     s = ReportsStore()
     yield s
     # Teardown: wipe test data created during this session
-    # (relies on the store having a unique test user prefix — see test helpers below)
+    # (relies on the store having a unique test user prefix - see test helpers below)
 
 
 @pytest.fixture
@@ -54,7 +54,7 @@ class _FakeLLMResponse:
 
 
 class _FakeLLM:
-    """Drop-in replacement for any ChatModel — returns a canned response."""
+    """Drop-in replacement for any ChatModel - returns a canned response."""
 
     def __init__(self, response: str = "analytics"):
         self._response = response

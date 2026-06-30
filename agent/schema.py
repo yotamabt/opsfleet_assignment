@@ -2,9 +2,9 @@
 Live schema fetcher.
 
 Queries BigQuery once per process and caches:
-  - SCHEMA_CONTEXT  — prompt string injected into SQL generation
-  - COLUMN_MAP      — {short_table_name: frozenset[column_names]} for pre-flight validation
-  - VALID_TABLE_NAMES — frozenset of fully-qualified table names
+  - SCHEMA_CONTEXT  - prompt string injected into SQL generation
+  - COLUMN_MAP      - {short_table_name: frozenset[column_names]} for pre-flight validation
+  - VALID_TABLE_NAMES - frozenset of fully-qualified table names
 
 Falls back to the hardcoded SCHEMA_CONTEXT (and an empty COLUMN_MAP) if
 BigQuery is unreachable at fetch time.
@@ -44,7 +44,7 @@ def get_schema_context() -> str:
         runner = BigQueryRunner(project_id=project_id, dataset_id=_DATASET)
         parts = [
             f"Database: {_DATASET}\n\n"
-            "Tables (use ONLY these fully-qualified names with backticks — "
+            "Tables (use ONLY these fully-qualified names with backticks - "
             "no other tables or columns exist):\n"
         ]
         for table in _KNOWN_TABLES:
@@ -59,7 +59,7 @@ def get_schema_context() -> str:
         )
     except Exception as exc:
         logger.warning(
-            "schema fetch failed — using hardcoded fallback, column validation disabled",
+            "schema fetch failed - using hardcoded fallback, column validation disabled",
             extra={"error": str(exc)},
         )
         from agent.prompts import SCHEMA_CONTEXT

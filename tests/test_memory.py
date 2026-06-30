@@ -61,7 +61,7 @@ class TestLoad:
 
 
 # ------------------------------------------------------------------ #
-#  save_directive — append semantics                                   #
+#  save_directive - append semantics                                   #
 # ------------------------------------------------------------------ #
 
 class TestSaveDirective:

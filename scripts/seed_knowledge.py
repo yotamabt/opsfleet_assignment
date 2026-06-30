@@ -7,7 +7,7 @@ Run once after first startup:
 
 The script embeds each question and stores the trio in PostgreSQL.
 Requires LLM_PROVIDER and the associated credentials (GOOGLE_API_KEY or
-OLLAMA_BASE_URL) to be set — same as the main application.
+OLLAMA_BASE_URL) to be set - same as the main application.
 """
 
 import os
@@ -171,7 +171,7 @@ GROUP BY o.status
 ORDER BY order_count DESC""",
         "report": (
             "The majority of orders reach 'Complete' status. Cancellation and return rates "
-            "warrant attention — each represents lost revenue and fulfilment cost. "
+            "warrant attention - each represents lost revenue and fulfilment cost. "
             "Recommend investigating the primary cancellation reason (payment failure vs. "
             "customer-initiated) and implementing an exit-intent offer to recover at-risk orders."
         ),
@@ -212,7 +212,7 @@ GROUP BY u.gender
 ORDER BY total_revenue DESC""",
         "report": (
             "Revenue is split between male and female customers with both segments showing "
-            "strong engagement. Revenue per customer is the key metric to watch — any gap "
+            "strong engagement. Revenue per customer is the key metric to watch - any gap "
             "here suggests an opportunity to tailor product assortment or promotions to "
             "the lower-spending segment."
         ),
@@ -251,7 +251,7 @@ ORDER BY year, quarter""",
         "report": (
             "Year-over-year quarterly comparison reveals growth trends and seasonality patterns. "
             "Q4 consistently outperforms other quarters, driven by holiday shopping. "
-            "YoY growth rate is the primary health indicator — declining growth in any quarter "
+            "YoY growth rate is the primary health indicator - declining growth in any quarter "
             "warrants a root-cause analysis before the next budget cycle."
         ),
     },

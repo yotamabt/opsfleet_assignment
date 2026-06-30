@@ -19,7 +19,7 @@ from reports.store import ReportsStore
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("DATABASE_URL"),
-    reason="DATABASE_URL not set — skipping PostgreSQL integration tests",
+    reason="DATABASE_URL not set - skipping PostgreSQL integration tests",
 )
 
 
@@ -110,7 +110,7 @@ class TestDelete:
         other = test_user + "_other2"
         rid = store.save_report(other, "Protected Report", "Safe")
         deleted = store.delete_reports([rid], test_user)
-        assert deleted == 0  # nothing deleted — wrong user
+        assert deleted == 0  # nothing deleted - wrong user
 
     def test_delete_empty_list_is_safe(self, store, test_user):
         deleted = store.delete_reports([], test_user)

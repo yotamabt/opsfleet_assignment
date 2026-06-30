@@ -1,7 +1,7 @@
 # Normalise line endings to LF in the repo; Git checks out as-is on all platforms.
 * text=auto eol=lf
 
-# Explicitly binary — never mangle
+# Explicitly binary - never mangle
 *.png binary
 *.jpg binary
 *.gif binary

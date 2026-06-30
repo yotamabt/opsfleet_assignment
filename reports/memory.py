@@ -1,14 +1,14 @@
 """
-Per-manager persistent memory — PostgreSQL backend.
+Per-manager persistent memory - PostgreSQL backend.
 
 Schema
 ------
 manager_memory
     user_id              TEXT PRIMARY KEY
-    preferences          JSONB   — structured prefs  {format: "table"|"bullet"|"mixed"}
-    directives           JSONB   — explicit instructions the manager asked to be remembered
-    conversation_history JSONB   — last N turns as [{role, content}]
-    learned_context      TEXT    — free-text paragraph inferred from interactions
+    preferences          JSONB   - structured prefs  {format: "table"|"bullet"|"mixed"}
+    directives           JSONB   - explicit instructions the manager asked to be remembered
+    conversation_history JSONB   - last N turns as [{role, content}]
+    learned_context      TEXT    - free-text paragraph inferred from interactions
     updated_at           TIMESTAMPTZ
 """
 

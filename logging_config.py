@@ -1,5 +1,5 @@
 """
-Structured JSON file logging — zero terminal output.
+Structured JSON file logging - zero terminal output.
 
 The Rich CLI owns stdout/stderr entirely. All agent internals (node
 timings, SQL, retries, PII redaction counts) are written to

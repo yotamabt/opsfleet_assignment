@@ -1,6 +1,6 @@
 .PHONY: test test-integration test-eval
 
-# Fast unit tests — no Docker, no API keys required
+# Fast unit tests - no Docker, no API keys required
 test:
 	pytest tests/test_pii.py tests/test_routing.py -v
 
